@@ -31,10 +31,11 @@
 
 #ifdef ADVENT_PICOCALC
 #include <drivers/audio.h>
-#include <drivers/fat32.h>
+#include <drivers/filesystem.h>
 #include <drivers/font.h>
 #include <drivers/lcd.h>
 #include <drivers/southbridge.h>
+#include "picocalc_clock.h"
 
 // Bring up the PicoCalc's hardware -- SD card, sound, keyboard/display
 // southbridge, screen -- before curses (initscr(), just below) ever
@@ -45,7 +46,13 @@ static void picocalc_hw_init(void)
     sb_init();
     audio_init();
     lcd_init();
-    fat32_init();
+    fs_init();
+
+    // Saved games live in /adventure, not the card's top folder
+    f_mkdir("/adventure");
+    f_chdir("/adventure");
+
+    picocalc_clock_load();      // the shell's clock and time zone, if set
 
     // A banner drawn directly through the LCD driver, before curses
     // has initialized anything -- so there's something on screen

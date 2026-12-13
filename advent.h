@@ -261,6 +261,16 @@ extern char* curses_getline(const char*);
    then reboots to a clean state for the next game. */
 extern void adv_exit(int) __attribute__((noreturn));
 
+#if defined(ADVENT_PICOCALC) && !defined(ADVENT_MISC_C)
+/* PicoCalc port: the game ends with plain exit() (terminate() after QUIT
+   or a finished game, SAVE in saveresume.c). On the Pico, newlib's exit()
+   never returns to anything -- the machine just hangs with the score on
+   screen. Send every exit through adv_exit(), which waits for a key and
+   goes back to the SD-card menu. (misc.c, which defines adv_exit, is
+   excluded so its own non-PicoCalc branch can still call the real one.) */
+#define exit(status) adv_exit(status)
+#endif
+
 /* represent an empty command word */
 static const command_word_t empty_command_word = {
     .raw = "",
