@@ -24,8 +24,8 @@
 #   cmake -S . -B build
 #   cmake --build build
 #
-# ...then copy the resulting build/picocalc-adventure.uf2 onto the
-# PicoCalc while it's in BOOTSEL mode, same as any other Pico SDK UF2.
+# ...then copy the resulting build/adventure.uf2 into /pico2-apps/ on
+# the PicoCalc's SD card, and type "adventure" at the shell.
 
 cmake_minimum_required(VERSION 3.13)
 
@@ -62,13 +62,15 @@ pico_sdk_init()
 set(STARTER_KIT_SOURCES
     modules/picocalc-text-starter/drivers/audio.c
     modules/picocalc-text-starter/drivers/clib.c
-    modules/picocalc-text-starter/drivers/fat32.c
     modules/picocalc-text-starter/drivers/font-5x10.c
     modules/picocalc-text-starter/drivers/font-8x10.c
     modules/picocalc-text-starter/drivers/lcd.c
-    modules/picocalc-text-starter/drivers/sdcard.c
     modules/picocalc-text-starter/drivers/southbridge.c
 )
+
+# The SD card, through FatFs (text starter v0.17), as picocalc-extras sets it up
+include(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/fatfs/fatfs.cmake)
+picocalc_fatfs(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter)
 
 file(GLOB PICOCALC_SOURCES CONFIGURE_DEPENDS
     picocalc/*.c
@@ -79,8 +81,16 @@ file(GLOB PICOCALC_SOURCES CONFIGURE_DEPENDS
 # own comment for what it fixes and why. The picocalc/ backend above is
 # ours already, and needs no patching of its own.)
 
+# The copy doesn't exist yet on a fresh checkout, so list the files
+# from the submodule and name them as the copy step's byproducts.
+file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
+    ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses/*.c
+)
+list(TRANSFORM PDCURSES_SOURCES PREPEND ${CMAKE_CURRENT_LIST_DIR}/pdcurses/)
+
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
+    BYPRODUCTS ${PDCURSES_SOURCES}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_CURRENT_LIST_DIR}/pdcurses
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
@@ -98,9 +108,6 @@ add_custom_target(patch_pdcurses ALL
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
 )
 
-file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS
-    pdcurses/*.c
-)
 
 # Ninja won't otherwise notice that a patch change should force a
 # rebuild -- see picocalc-empire's CMakeLists.txt for the full
@@ -123,7 +130,11 @@ add_executable(picocalc-adventure
     ${STARTER_KIT_SOURCES}
     ${PICOCALC_SOURCES}
     ${ADVENTURE_SOURCES}
+    modules/picocalc-extras/screenshot/pdcshot.c
 )
+
+# The program is adventure.uf2, so the shell starts it as "adventure"
+set_target_properties(picocalc-adventure PROPERTIES OUTPUT_NAME adventure)
 
 add_dependencies(picocalc-adventure patch_pdcurses)
 
@@ -131,6 +142,7 @@ target_compile_definitions(picocalc-adventure PRIVATE
     ADVENT_CURSES
     ADVENT_PICOCALC
     VERSION=\"1.7\"
+    PICOCALC_APP_NAME=\"adventure\"
 )
 
 pico_set_program_name(picocalc-adventure "picocalc-adventure")
@@ -142,6 +154,8 @@ pico_enable_stdio_uart(picocalc-adventure 0)
 pico_enable_stdio_usb(picocalc-adventure 0)
 
 target_link_libraries(picocalc-adventure
+    picocalc_fs
+    hardware_powman
     pico_stdlib
     pico_printf
     pico_rand
@@ -158,6 +172,9 @@ target_include_directories(picocalc-adventure PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses
     ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter
     ${CMAKE_CURRENT_LIST_DIR}/picocalc
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-shell/include
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/screenshot
 )
 
 pico_add_extra_outputs(picocalc-adventure)

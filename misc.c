@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: BSD-2-clause
  */
 
+#define ADVENT_MISC_C   /* see the exit() note in advent.h */
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -22,6 +23,7 @@
 #ifdef ADVENT_PICOCALC
 #include <drivers/lcd.h>
 #include "hardware/watchdog.h"
+#include "picocalc_shell.h"
 #include "pico/stdlib.h" // tight_loop_contents()
 #endif
 #include <inttypes.h>
@@ -329,16 +331,59 @@ static int word_count(char* str)
 }
 
 #ifdef ADVENT_CURSES
+#ifdef ADVENT_PICOCALC
+// PicoCalc port: Ctrl+Esc or Esc, from picocalc/pdckbd.c, which also
+// ends the line being typed. curses_getline() then asks whether to leave.
+static volatile bool leave_requested = false;
+
+void PDC_picocalc_quit(void)
+{
+    leave_requested = true;
+}
+
+// Ask, and go back to the shell on y. Anything else carries on.
+static void ask_leave(void)
+{
+    leave_requested = false;
+    printw("\nLeave without saving? (y/n) ");
+    refresh();
+    noecho();
+    int ch = getch();
+    echo();
+    if (ch == 'y' || ch == 'Y') {
+        lcd_enable_cursor(false);
+        lcd_clear_screen();
+        picocalc_shell_exit();
+        watchdog_reboot(0, 0, 0);
+        for (;;)
+            tight_loop_contents();
+    }
+    leave_requested = false;
+    printw("no\n");
+}
+#endif
+
 // Minimal curses replacement for readline(): curses has no line-editing
 // widget of its own, so we lean on getnstr()'s built-in backspace handling
 // (enabled via echo() at startup) rather than reimplementing a line editor.
 char* curses_getline(const char* prompt)
 {
-    printw("%s", prompt);
-    refresh();
-
     char buf[LINESIZE];
-    int result = wgetnstr(stdscr, buf, LINESIZE - 1);
+    int result;
+
+    for (;;) {
+        printw("%s", prompt);
+        refresh();
+
+        result = wgetnstr(stdscr, buf, LINESIZE - 1);
+#ifdef ADVENT_PICOCALC
+        if (leave_requested) {
+            ask_leave();        // comes back only if the player stays
+            continue;
+        }
+#endif
+        break;
+    }
     if (result == ERR) // EOF or read error; mirror readline()'s NULL-on-EOF contract.
         return NULL;
 
@@ -356,11 +401,18 @@ void adv_exit(int status)
     // player a chance to actually read it before it disappears, rather
     // than rebooting out from under them the instant the message is
     // shown, the way a bare exit() would if this were a PC.
+    printw("\n[Press any key to leave]");
     refresh();
     getch();
 
     lcd_enable_cursor(false);
     lcd_clear_screen();
+
+    // PicoCalc port: go back to Blair Leduc's PicoCalc shell (or the
+    // uf2loader menu, whichever is /BOOT2350.UF2 on the card) instead of
+    // rebooting straight back into Adventure. Falls through to a plain
+    // reboot if there's no SD card to load it from.
+    picocalc_shell_exit();
     watchdog_reboot(0, 0, 0);
 
     // watchdog_reboot() schedules the reset; it doesn't happen

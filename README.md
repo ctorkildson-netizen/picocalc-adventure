@@ -14,22 +14,25 @@ and Blair Leduc's [picocalc-rogue](https://github.com/BlairLeduc/picocalc-rogue)
 
 ## Installing
 
-You need a PicoCalc with a **Pico 2 / Pico 2 W (RP2350)** module, the
-current keyboard BIOS (v1.7 at the time of writing) and pelrun's
-[uf2loader](https://github.com/pelrun/uf2loader) boot menu.
+You need a PicoCalc with a **Pico 2 / Pico 2 W (RP2350)** module and Blair
+Leduc's [picocalc-shell](https://github.com/BlairLeduc/picocalc-shell).
 
-1. Download [`bin/picocalc-adventure.uf2`](https://github.com/ctorkildson-netizen/picocalc-adventure/raw/main/bin/picocalc-adventure.uf2).
-2. Copy it into the `pico2-apps` folder on the PicoCalc's SD card.
-3. Power on while holding **Up** (or F1/F5) and pick `picocalc-adventure`.
-
-The last app you launched stays in flash and starts on every power-on, so
-hold Up whenever you want the menu back.
+1. Download `adventure.uf2` from the
+   [latest release](https://github.com/ctorkildson-netizen/picocalc-adventure/releases/latest).
+   `MD5SUMS.txt` beside it lets you check the download.
+2. Copy it into `/pico2-apps/` on the PicoCalc's SD card.
+3. At the shell, type `adventure`.
 
 ## Playing
 
-Type commands of one or two words (`east`, `get lamp`, `xyzzy`). `save` and
-`resume` write and read an ordinary file on the SD card, named whatever you
-type at the prompt.
+Type commands of one or two words (`east`, `get lamp`, `xyzzy`).
+
+- `save` writes your game to a file in `/adventure/` on the card, named
+  whatever you type at the prompt, and ends the game. To carry on, start
+  Adventure and type `resume`, then the same name.
+- **Ctrl+Esc** or **Esc** asks whether to leave without saving; **y**
+  goes back to the shell, anything else carries on.
+- **Shift+F5** takes a screenshot, saved in `/screenshots/` on the card.
 
 ## What's different on the PicoCalc
 
@@ -44,8 +47,8 @@ type at the prompt.
 
     git clone --recursive https://github.com/ctorkildson-netizen/picocalc-adventure
     cd picocalc-adventure
-    cmake -S . -B build          # needs the Pico SDK (2.3.0) and an ARM toolchain
-    cmake --build build
+    cmake -S . -B build          # needs the Pico SDK (2.3.x) and an ARM toolchain
+    cmake --build build          # gives build/adventure.uf2
 
 `pc/` holds a desktop build (PDCurses SDL2 backend) used to test game logic
 off-device.
@@ -56,5 +59,6 @@ off-device.
 - **Open Adventure**: Eric S. Raymond (2017), BSD 2-clause -- see `COPYING`.
 - **PDCurses**: William McBrine and contributors (public domain).
 - **PicoCalc driver kit and PDCurses backend pattern**: Blair Leduc
-  ([picocalc-text-starter](https://github.com/BlairLeduc/picocalc-text-starter), MIT).
+  ([picocalc-text-starter](https://github.com/BlairLeduc/picocalc-text-starter), MIT),
+  and his [picocalc-shell](https://github.com/BlairLeduc/picocalc-shell).
 - **PicoCalc port**: Chris Torkildson, 2026, with Claude's help.
