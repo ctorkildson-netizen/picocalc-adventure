@@ -18,7 +18,7 @@ You need a PicoCalc with a **Pico 2 / Pico 2 W (RP2350)** module and Blair
 Leduc's [picocalc-shell](https://github.com/BlairLeduc/picocalc-shell).
 
 1. Download `adventure.uf2` from the
-   [latest release](https://github.com/ctorkildson-netizen/picocalc-adventure/releases/latest).
+   [Releases page](https://github.com/ctorkildson-netizen/picocalc-adventure/releases).
    `MD5SUMS.txt` beside it lets you check the download.
 2. Copy it into `/pico2-apps/` on the PicoCalc's SD card.
 3. At the shell, type `adventure`.
